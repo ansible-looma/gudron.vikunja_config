@@ -1,0 +1,6 @@
+---
+- name: Run preflight validation and data assembly tasks
+  ansible.builtin.include_tasks: 'preflight.yml'
+
+- name: Run configuration file generation tasks
+  ansible.builtin.include_tasks: 'generate.yml'

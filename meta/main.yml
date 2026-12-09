@@ -1,0 +1,31 @@
+---
+galaxy_info:
+  role_name: vikunja_config
+  namespace: gudron
+  author: gudron
+  description: >-
+    Generates Vikunja configuration files (config.yml and an optional
+    container env file with VIKUNJA_* variables) from a single set of
+    variables. Contains no installation logic — intended to be called
+    from a wrapper role before an installation-method role consumes
+    the generated files.
+  license: MIT
+  min_ansible_version: '2.14'
+  platforms:
+    - name: Debian
+      versions:
+        - bullseye
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+        - resolute
+  galaxy_tags:
+    - vikunja
+    - configuration
+    - productivity
+    - system
+
+dependencies: []

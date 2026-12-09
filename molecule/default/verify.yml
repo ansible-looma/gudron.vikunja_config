@@ -1,0 +1,112 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  vars:
+    verify_dest: /etc/vikunja-config
+  tasks:
+    - name: Check that generated files exist
+      ansible.builtin.stat:
+        path: "{{ verify_dest }}/{{ item }}"
+      register: verify_files
+      loop:
+        - config.yml
+        - vikunja.env
+
+    - name: Assert that generated files exist
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.isreg
+        fail_msg: 'Generated file is missing: {{ item.item }}'
+        quiet: true
+      loop: "{{ verify_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Assert that generated files have mode 0600
+      ansible.builtin.assert:
+        that:
+          - item.stat.mode == '0600'
+        fail_msg: >-
+          {{ item.item }} must be mode 0600, got {{ item.stat.mode }}.
+        quiet: true
+      loop: "{{ verify_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Read generated files
+      ansible.builtin.slurp:
+        src: "{{ verify_dest }}/{{ item }}"
+      register: verify_contents
+      loop:
+        - config.yml
+        - vikunja.env
+
+    - name: Decode generated file contents
+      ansible.builtin.set_fact:
+        verify_config_content: >-
+          {{ (verify_contents.results
+              | selectattr('item', 'equalto', 'config.yml')
+              | first)['content'] | b64decode }}
+        verify_env_content: >-
+          {{ (verify_contents.results
+              | selectattr('item', 'equalto', 'vikunja.env')
+              | first)['content'] | b64decode }}
+
+    - name: Assert that config.yml contains expected settings
+      ansible.builtin.assert:
+        that:
+          - "'interface: 0.0.0.0:3456' in verify_config_content"
+          - "'publicurl: https://vikunja.example.com' in verify_config_content"
+          - "'enableregistration: false' in verify_config_content"
+          - "'jwtsecret: fake-molecule-jwt-secret-not-a-secret'
+             in verify_config_content"
+          - "'host: postgres.internal' in verify_config_content"
+          - "'user: vikunja' in verify_config_content"
+          - "'database: vikunja' in verify_config_content"
+          - "'password: fake-molecule-db-password-not-a-secret'
+             in verify_config_content"
+          - "'enabled: true' in verify_config_content"
+          # Version-specific parameter present for Vikunja 2.
+          - "'jwtttlshort: 600' in verify_config_content"
+          # Mailer section rendered because the mailer is enabled.
+          - "'fromemail: vikunja@example.com' in verify_config_content"
+          # Arbitrary extra settings are rendered.
+          - "'enablecaldav: false' in verify_config_content"
+          - "'maxitemsperpage: 100' in verify_config_content"
+        fail_msg: 'config.yml is missing expected settings.'
+        quiet: true
+
+    - name: Assert that config.yml omits unset optional settings
+      ansible.builtin.assert:
+        that:
+          # Local auth stays enabled by default.
+          - "'enabled: true' in verify_config_content"
+          # No OpenID section is rendered unless requested explicitly.
+          - "'openid' not in verify_config_content"
+        fail_msg: 'config.yml contains unexpected settings.'
+        quiet: true
+
+    - name: Assert that the env file contains expected VIKUNJA_* entries
+      ansible.builtin.assert:
+        that:
+          - "'VIKUNJA_SERVICE_INTERFACE=0.0.0.0:3456' in verify_env_content"
+          - "'VIKUNJA_SERVICE_PUBLICURL=https://vikunja.example.com'
+             in verify_env_content"
+          - "'VIKUNJA_SERVICE_ENABLEREGISTRATION=false'
+             in verify_env_content"
+          - "'VIKUNJA_SERVICE_JWTSECRET=fake-molecule-jwt-secret-not-a-secret'
+             in verify_env_content"
+          - "'VIKUNJA_DATABASE_HOST=postgres.internal' in verify_env_content"
+          - "'VIKUNJA_DATABASE_PORT=5432' in verify_env_content"
+          - "'VIKUNJA_DATABASE_USER=vikunja' in verify_env_content"
+          - "'VIKUNJA_DATABASE_DATABASE=vikunja' in verify_env_content"
+          - "'VIKUNJA_DATABASE_PASSWORD=fake-molecule-db-password-not-a-secret'
+             in verify_env_content"
+          - "'VIKUNJA_AUTH_LOCAL_ENABLED=true' in verify_env_content"
+          - "'VIKUNJA_MAILER_ENABLED=true' in verify_env_content"
+          - "'VIKUNJA_MAILER_HOST=smtp.example.com' in verify_env_content"
+          - "'VIKUNJA_LOG_LEVEL=info' in verify_env_content"
+        fail_msg: 'The env file is missing expected VIKUNJA_* entries.'
+        quiet: true

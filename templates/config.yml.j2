@@ -1,0 +1,5 @@
+#jinja2:trim_blocks:True,lstrip_blocks:True
+# Managed by Ansible role gudron.vikunja_config — do not edit manually.
+# Generated for Vikunja {{ vikunja_config_version }}.x.
+# May contain secrets — keep permissions at 0600.
+{{ vikunja_config__effective_settings | to_nice_yaml(indent=2, sort_keys=True) }}

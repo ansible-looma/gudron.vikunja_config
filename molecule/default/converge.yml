@@ -1,0 +1,32 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    vikunja_config_version: 2
+    vikunja_config_dest: /etc/vikunja-config
+    vikunja_config_public_url: https://vikunja.example.com
+    vikunja_config_database_host: postgres.internal
+    vikunja_config_database_port: 5432
+    vikunja_config_database_name: vikunja
+    vikunja_config_database_user: vikunja
+    # Fake values used only for the molecule run; real deployments must
+    # supply secrets from ansible-vault.
+    vikunja_config_database_password: fake-molecule-db-password-not-a-secret
+    vikunja_config_jwt_secret: fake-molecule-jwt-secret-not-a-secret
+    vikunja_config_registration_enabled: false
+    vikunja_config_mailer_enabled: true
+    vikunja_config_mailer_host: smtp.example.com
+    vikunja_config_mailer_port: 587
+    vikunja_config_mailer_username: vikunja@example.com
+    vikunja_config_mailer_password: fake-molecule-smtp-password-not-a-secret
+    vikunja_config_mailer_from_email: vikunja@example.com
+    vikunja_config_extra_settings:
+      service:
+        enablecaldav: false
+        maxitemsperpage: 100
+    vikunja_config_env_file_enabled: true
+    vikunja_config_env_extra:
+      VIKUNJA_LOG_LEVEL: info
+  roles:
+    - role: gudron.vikunja_config

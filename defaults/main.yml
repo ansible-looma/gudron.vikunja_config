@@ -1,0 +1,90 @@
+---
+# Major Vikunja version the configuration is generated for.
+# Supported values: 1, 2. Anything else fails validation.
+vikunja_config_version: 2
+
+# Directory the configuration files are written to. Installation-method
+# roles consume the generated files from this location (e.g. mount it
+# into a container or copy it next to the Vikunja binary).
+vikunja_config_dest: /opt/vikunja/config
+
+# Ownership and permissions of the destination directory.
+vikunja_config_dest_group: root
+vikunja_config_dest_mode: '0755'
+vikunja_config_dest_owner: root
+
+# Ownership and permissions of config.yml and the env file. Both may
+# contain secrets (JWT secret, database and SMTP passwords), so they
+# are private by default.
+vikunja_config_file_group: root
+vikunja_config_file_mode: '0600'
+vikunja_config_file_owner: root
+
+# Address and port Vikunja binds to (rendered as service.interface).
+vikunja_config_listen_host: 0.0.0.0
+vikunja_config_listen_port: 3456
+
+# Public URL Vikunja is reachable at (rendered as service.publicurl).
+# When empty, the key is omitted from config.yml and Vikunja falls
+# back to relative URLs.
+vikunja_config_public_url: ''
+
+# PostgreSQL connection parameters (rendered as the database section).
+vikunja_config_database_host: localhost
+vikunja_config_database_name: vikunja
+# NEVER set a real value here — fill it from ansible-vault in your
+# inventory (see README.md). When empty, the key is omitted and
+# Vikunja connects without a password.
+vikunja_config_database_password: ''
+vikunja_config_database_port: 5432
+# One of: disable, prefer, require, verify-ca, verify-full.
+vikunja_config_database_ssl_mode: disable
+vikunja_config_database_user: vikunja
+
+# Local authentication (rendered as auth.local.enabled).
+vikunja_config_auth_local_enabled: true
+
+# Open registration (rendered as service.enableregistration).
+vikunja_config_registration_enabled: true
+
+# JWT signing secret (rendered as service.jwtsecret, accepted by all
+# supported versions and auto-migrated to service.secret by Vikunja
+# >= 2.3). NEVER set a real value here — fill it from ansible-vault.
+# When empty, the key is omitted and Vikunja generates a random secret
+# at every startup, which invalidates all sessions on restart.
+vikunja_config_jwt_secret: ''
+
+# SMTP mailer (rendered as the mailer section). The whole section is
+# omitted when disabled.
+vikunja_config_mailer_enabled: false
+vikunja_config_mailer_from_email: ''
+vikunja_config_mailer_host: ''
+# NEVER set a real value here — fill it from ansible-vault in your
+# inventory (see README.md).
+vikunja_config_mailer_password: ''
+vikunja_config_mailer_port: 587
+vikunja_config_mailer_username: ''
+
+# Arbitrary additional config.yml settings as a nested map. Deep-merged
+# on top of everything else (later wins). Use for parameters the role
+# does not model explicitly.
+vikunja_config_extra_settings: {}
+
+# Container-method env file generation. Disabled by default.
+vikunja_config_env_file_enabled: false
+
+# When true, the env file is generated regardless of
+# vikunja_config_env_file_enabled. Used by the docker installation
+# method, where the container receives its configuration through
+# VIKUNJA_* environment variables.
+vikunja_config_env_file_required: false
+
+# Name of the env file inside vikunja_config_dest.
+vikunja_config_env_file_name: vikunja.env
+
+# The env file contains secrets, keep it private.
+vikunja_config_env_file_mode: '0600'
+
+# Extra KEY=value entries merged into the env file
+# (e.g. VIKUNJA_LOG_LEVEL).
+vikunja_config_env_extra: {}

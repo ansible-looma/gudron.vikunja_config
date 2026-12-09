@@ -1,0 +1,33 @@
+---
+- name: "Generate : Ensure the configuration destination directory exists"
+  ansible.builtin.file:
+    path: "{{ vikunja_config_dest }}"
+    state: directory
+    owner: "{{ vikunja_config_dest_owner }}"
+    group: "{{ vikunja_config_dest_group }}"
+    mode: "{{ vikunja_config_dest_mode }}"
+  become: true
+
+# no_log hides the rendered diff so the secrets (JWT secret, database
+# and SMTP passwords) never leak into logs.
+- name: "Generate : Generate config.yml"
+  ansible.builtin.template:
+    src: config.yml.j2
+    dest: "{{ vikunja_config_dest }}/config.yml"
+    owner: "{{ vikunja_config_file_owner }}"
+    group: "{{ vikunja_config_file_group }}"
+    mode: "{{ vikunja_config_file_mode }}"
+  become: true
+  no_log: true
+
+# no_log hides the rendered diff so the secrets never leak into logs.
+- name: "Generate : Generate env file for the container installation method"
+  ansible.builtin.template:
+    src: vikunja.env.j2
+    dest: "{{ vikunja_config_dest }}/{{ vikunja_config_env_file_name }}"
+    owner: "{{ vikunja_config_file_owner }}"
+    group: "{{ vikunja_config_file_group }}"
+    mode: "{{ vikunja_config_env_file_mode }}"
+  become: true
+  no_log: true
+  when: vikunja_config__env_file_effective

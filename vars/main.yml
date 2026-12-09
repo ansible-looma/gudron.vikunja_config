@@ -1,0 +1,13 @@
+---
+# Internal variables — do not override directly; use the public
+# interface from defaults/main.yml instead.
+
+# Per-major-version config.yml settings, merged under the explicitly
+# configured values and user-supplied extra settings. The presence of
+# a key also defines the set of supported major versions.
+vikunja_config__version_parameters:
+  1: {}
+  2:
+    service:
+      # Short-lived token TTL (seconds) exists only in Vikunja 2.x.
+      jwtttlshort: 600

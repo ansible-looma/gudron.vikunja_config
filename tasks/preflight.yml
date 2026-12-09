@@ -1,0 +1,111 @@
+---
+- name: "Preflight : Assert that the Vikunja major version is supported"
+  ansible.builtin.assert:
+    that:
+      - >-
+        vikunja_config_version | int
+        in vikunja_config__version_parameters | list
+    fail_msg: >-
+      Unsupported vikunja_config_version '{{ vikunja_config_version }}'.
+      Supported major versions: {{ vikunja_config__version_parameters
+      | list | map('string') | sort | join(', ') }}.
+    quiet: true
+
+- name: "Preflight : Assert that variable types are correct"
+  ansible.builtin.assert:
+    that:
+      - vikunja_config_dest is string and vikunja_config_dest | length > 0
+      - vikunja_config_listen_host is string
+        and vikunja_config_listen_host | length > 0
+      - vikunja_config_listen_port | int > 0
+        and vikunja_config_listen_port | int < 65536
+      - vikunja_config_public_url is string
+      - >-
+        vikunja_config_public_url | length == 0
+        or vikunja_config_public_url is match('^https?://')
+      - vikunja_config_database_host is string
+        and vikunja_config_database_host | length > 0
+      - vikunja_config_database_port | int > 0
+        and vikunja_config_database_port | int < 65536
+      - vikunja_config_database_name is string
+        and vikunja_config_database_name | length > 0
+      - vikunja_config_database_user is string
+        and vikunja_config_database_user | length > 0
+      - vikunja_config_database_ssl_mode
+        in ['disable', 'prefer', 'require', 'verify-ca', 'verify-full']
+      - vikunja_config_auth_local_enabled is boolean
+      - vikunja_config_registration_enabled is boolean
+      - vikunja_config_mailer_enabled is boolean
+      - vikunja_config_mailer_port | int > 0
+        and vikunja_config_mailer_port | int < 65536
+      - vikunja_config_extra_settings is mapping
+      - vikunja_config_env_file_enabled is boolean
+      - vikunja_config_env_file_required is boolean
+      - vikunja_config_env_extra is mapping
+    fail_msg: >-
+      Invalid variable types or values. Destinations, hosts, names and
+      users must be non-empty strings, ports must be integers in
+      1..65535, vikunja_config_public_url must be empty or start with
+      http:// or https://, vikunja_config_database_ssl_mode must be one
+      of disable/prefer/require/verify-ca/verify-full, boolean flags
+      must be booleans, vikunja_config_extra_settings and
+      vikunja_config_env_extra must be maps.
+    quiet: true
+
+- name: "Preflight : Assert that mailer settings are set when enabled"
+  ansible.builtin.assert:
+    that:
+      - vikunja_config_mailer_host is string
+        and vikunja_config_mailer_host | length > 0
+      - vikunja_config_mailer_from_email is string
+        and vikunja_config_mailer_from_email | length > 0
+    fail_msg: >-
+      vikunja_config_mailer_enabled=true but required mailer variables
+      are missing. Set vikunja_config_mailer_host and
+      vikunja_config_mailer_from_email.
+    quiet: true
+  when: vikunja_config_mailer_enabled
+
+# Empty optional values are left out of the generated files so that
+# Vikunja falls back to its own defaults.
+- name: "Preflight : Build configuration settings from the role inputs"
+  ansible.builtin.set_fact:
+    vikunja_config__input_settings: >-
+      {{ {'auth': {'local': {'enabled': vikunja_config_auth_local_enabled}},
+          'database': {'database': vikunja_config_database_name,
+                       'host': vikunja_config_database_host,
+                       'port': vikunja_config_database_port | int,
+                       'sslmode': vikunja_config_database_ssl_mode,
+                       'type': 'postgres',
+                       'user': vikunja_config_database_user}
+             | combine({'password': vikunja_config_database_password}
+                       if vikunja_config_database_password | length > 0
+                       else {}),
+          'service': {'enableregistration': vikunja_config_registration_enabled,
+                      'interface': vikunja_config_listen_host ~ ':'
+                                   ~ (vikunja_config_listen_port | string)}
+             | combine({'publicurl': vikunja_config_public_url}
+                       if vikunja_config_public_url | length > 0 else {})
+             | combine({'jwtsecret': vikunja_config_jwt_secret}
+                       if vikunja_config_jwt_secret | length > 0 else {})}
+         | combine({'mailer': {'enabled': true,
+                               'fromemail': vikunja_config_mailer_from_email,
+                               'host': vikunja_config_mailer_host,
+                               'port': vikunja_config_mailer_port | int,
+                               'username': vikunja_config_mailer_username}
+                    | combine({'password': vikunja_config_mailer_password}
+                              if vikunja_config_mailer_password | length > 0
+                              else {})}
+                   if vikunja_config_mailer_enabled else {}) }}
+
+# Merge order (later wins): per-version defaults, explicit inputs,
+# user-supplied extra settings.
+- name: "Preflight : Build effective configuration settings"
+  ansible.builtin.set_fact:
+    vikunja_config__effective_settings: >-
+      {{ vikunja_config__version_parameters[vikunja_config_version | int]
+         | combine(vikunja_config__input_settings, recursive=True)
+         | combine(vikunja_config_extra_settings, recursive=True) }}
+    vikunja_config__env_file_effective: >-
+      {{ vikunja_config_env_file_enabled
+         or vikunja_config_env_file_required }}
